@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>متن — تطبيع وبحث في النصوص العربية</title>
+  <meta name="description" content="واجهة تجريبية لواجهة متن: تطبيع النصوص العربية والبحث فيها." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">متن</span>
+      <div class="brand-text">
+        <strong>متن</strong>
+        <span>تطبيع وبحث في النصوص العربية</span>
+      </div>
+    </div>
+    <nav class="topnav">
+      <a href="/swagger-ui.html">واجهة API</a>
+      <a href="/v3/api-docs">OpenAPI</a>
+      <a href="https://github.com/youssef50505/matn" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="tabs" role="tablist" aria-label="أقسام الواجهة">
+    <button class="tab is-active" data-panel="normalize" role="tab" aria-selected="true">تطبيع النص</button>
+    <button class="tab" data-panel="search" role="tab" aria-selected="false">البحث في الفهرس</button>
+  </div>
+
+  <section id="panel-normalize" class="panel is-active" role="tabpanel">
+    <div class="grid">
+      <article class="card">
+        <h2>النص الأصلي</h2>
+        <p class="hint">الصق نصاً عربياً فيه تشكيل أو همزات أو أرقام هندية، ثم اختر القواعد واضغط «طبّع النص».</p>
+        <textarea id="normalize-input" rows="9" spellcheck="false"></textarea>
+        <fieldset class="options">
+          <legend>قواعد التطبيع</legend>
+          <label><input type="checkbox" data-option="removeDiacritics" checked /> حذف التشكيل</label>
+          <label><input type="checkbox" data-option="removeTatweel" checked /> حذف التطويل</label>
+          <label><input type="checkbox" data-option="unifyAlef" checked /> توحيد الألف</label>
+          <label><input type="checkbox" data-option="unifyHamzaSeats" /> توحيد الهمزات</label>
+          <label><input type="checkbox" data-option="taMarbutaToHa" /> تحويل التاء المربوطة</label>
+          <label><input type="checkbox" data-option="alefMaqsuraToYa" checked /> تحويل الألف المقصورة</label>
+          <label><input type="checkbox" data-option="arabicDigitsToAscii" checked /> تحويل الأرقام</label>
+          <label><input type="checkbox" data-option="collapseWhitespace" checked /> ضغط المسافات</label>
+          <label><input type="checkbox" data-option="removePunctuation" /> حذف علامات الترقيم</label>
+          <label><input type="checkbox" data-option="lowercaseLatin" checked /> تصغير الحروف اللاتينية</label>
+        </fieldset>
+        <div class="actions">
+          <button id="normalize-button" class="primary" type="button">طبّع النص</button>
+          <button id="sample-button" class="ghost" type="button">نص تجريبي</button>
+          <span id="normalize-status" class="status"></span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>الناتج</h2>
+        <div id="normalize-stats" class="stats">لم يُطبَّع نص بعد.</div>
+        <pre id="normalize-output" class="output"></pre>
+        <h3>الكلمات <span id="token-count" class="badge">0</span></h3>
+        <div id="token-list" class="chips"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="panel-search" class="panel" role="tabpanel">
+    <div class="grid">
+      <article class="card">
+        <h2>البحث</h2>
+        <p class="hint">البحث لا يتأثر بالتشكيل ولا بشكل الهمزة ولا بالتاء المربوطة.</p>
+        <form id="search-form" class="search-form">
+          <input id="search-input" placeholder="مثال: المحاسبة" required />
+          <button class="primary" type="submit">ابحث</button>
+        </form>
+        <div id="search-meta" class="stats"></div>
+        <ul id="search-results" class="results"></ul>
+      </article>
+      <article class="card">
+        <h2>إضافة مستند</h2>
+        <form id="document-form">
+          <label class="field"><span>العنوان</span>
+            <input id="document-title" maxlength="200" required />
+          </label>
+          <label class="field"><span>النص</span>
+            <textarea id="document-text" rows="5" required></textarea>
+          </label>
+          <div class="actions">
+            <button class="primary" type="submit">أضف إلى الفهرس</button>
+            <span id="document-status" class="status"></span>
+          </div>
+        </form>
+        <h3>المستندات <span id="index-count" class="badge">0</span></h3>
+        <ul id="document-list" class="documents"></ul>
+      </article>
+
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="shell">متن 1.0.0 · Spring Boot 4 · Java 21 · رخصة MIT</div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
