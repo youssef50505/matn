@@ -8,6 +8,7 @@ import io.github.youssef50505.matn.error.IndexFullException;
 import io.github.youssef50505.matn.error.InvalidQueryException;
 import io.github.youssef50505.matn.normalize.ArabicNormalizer;
 import io.github.youssef50505.matn.tokenize.ArabicTokenizer;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class DocumentIndexTest {
@@ -57,6 +58,27 @@ class DocumentIndexTest {
 
         assertThat(index.search("الضريبة", 10).hits()).hasSize(1);
         assertThat(index.search("ضريبة", 10).hits()).hasSize(1);
+    }
+
+    @Test
+    void matchesWithoutSingleLetterPrefixes() {
+        DocumentIndex index = index(10);
+        index.put("doc-1", "ضريبة الدخل", "تُحسب ضريبة الدخل سنوياً");
+
+        for (String prefix : List.of("و", "ب", "ك", "ل")) {
+            assertThat(index.search(prefix + "ضريبة", 10).hits())
+                    .as("prefix %s without definite article", prefix)
+                    .hasSize(1);
+            assertThat(index.search(prefix + "الضريبة", 10).hits())
+                    .as("prefix %s with definite article", prefix)
+                    .hasSize(1);
+        }
+    }
+
+    @Test
+    void onlyRemovesSingleLetterPrefixWhenThreeLettersRemain() {
+        assertThat(DocumentIndex.variants("بنت")).containsExactly("بنت");
+        assertThat(DocumentIndex.variants("بكتب")).containsExactly("بكتب", "كتب");
     }
 
     @Test

@@ -35,6 +35,7 @@ public class DocumentIndex {
     private static final int CONTEXT_AFTER = 120;
     private static final int MAX_SNIPPET = 180;
     private static final String DEFINITE_ARTICLE = "ال";
+    private static final String SINGLE_LETTER_PREFIXES = "وبكل";
 
     private final ArabicNormalizer normalizer;
     private final ArabicTokenizer tokenizer;
@@ -137,14 +138,24 @@ public class DocumentIndex {
     }
 
     /**
-     * A query word and the forms it should also match. Arabic attaches the definite article
-     * directly to the word, so a search for "الضريبة" has to find "ضريبة" and the other way round.
+     * A query word and the forms it should also match. Arabic attaches the definite article and
+     * single-letter prepositions/conjunctions directly to the word, so a search for "بالضريبة"
+     * has to find "ضريبة" and the other way round.
      */
     static List<String> variants(String term) {
-        if (term.length() > 3 && term.startsWith(DEFINITE_ARTICLE)) {
-            return List.of(term, term.substring(DEFINITE_ARTICLE.length()));
+        List<String> forms = new ArrayList<>(3);
+        forms.add(term);
+
+        String base = term;
+        if (term.length() > 3 && SINGLE_LETTER_PREFIXES.indexOf(term.charAt(0)) >= 0) {
+            base = term.substring(1);
+            forms.add(base);
         }
-        return List.of(term);
+
+        if (base.length() > 3 && base.startsWith(DEFINITE_ARTICLE)) {
+            forms.add(base.substring(DEFINITE_ARTICLE.length()));
+        }
+        return List.copyOf(forms);
     }
 
     private Snippet snippet(IndexedDocument indexed, List<String> terms) {
