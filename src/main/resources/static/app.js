@@ -6,6 +6,17 @@ const state = {
 
 const $ = (selector) => document.querySelector(selector);
 
+// The browser reports a network failure in English ("Failed to fetch"), and a
+// Latin run inside an Arabic sentence reorders the line. Show an Arabic
+// sentence, and isolate any other Latin detail with a right-to-left mark.
+function errorDetail(error) {
+  const message = String(error && error.message ? error.message : '');
+  if (!message || /failed to fetch|load failed|networkerror/i.test(message)) {
+    return 'تعذر الاتصال بالخادم.';
+  }
+  return '‏' + message + '‏';
+}
+
 function setStatus(element, message, isError = false) {
   element.textContent = message;
   element.classList.toggle('is-error', isError);
@@ -54,7 +65,7 @@ async function normalize() {
     });
     renderTokens(tokens.tokens);
   } catch (error) {
-    setStatus(status, `تعذر التطبيع: ${error.message}`, true);
+    setStatus(status, `تعذر التطبيع. ${errorDetail(error)}`, true);
   }
 }
 
@@ -130,7 +141,7 @@ async function addDocument(event) {
     $('#document-text').value = '';
     await refreshDocuments();
   } catch (error) {
-    setStatus(status, `تعذر الإضافة: ${error.message}`, true);
+    setStatus(status, `تعذر الإضافة. ${errorDetail(error)}`, true);
   }
 }
 
@@ -151,7 +162,7 @@ async function search(event) {
       : `${result.totalMatched} نتيجة، تُعرض ${result.returned}.`;
     result.hits.forEach((hit) => results.append(renderHit(hit)));
   } catch (error) {
-    meta.textContent = `تعذر البحث: ${error.message}`;
+    meta.textContent = `تعذر البحث. ${errorDetail(error)}`;
   }
 }
 
