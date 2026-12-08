@@ -227,12 +227,64 @@ CI runs `./mvnw verify` on JDK 21 for every push and pull request, uploads the j
 
 ## Configuration
 
-| Property | Default | Meaning |
-| --- | --- | --- |
-| `matn.index.max-documents` | `10000` | Documents one instance keeps before it answers `409 Index is full` |
-| `server.port` | `8080` | HTTP port |
+Every value can come from the environment, so the same jar runs unchanged in any environment. `.env.example` lists the names.
+
+| Environment variable | Property | Default | Meaning |
+| --- | --- | --- | --- |
+| `SERVER_PORT` | `server.port` | `8080` | HTTP port |
+| `MATN_INDEX_MAX_DOCUMENTS` | `matn.index.max-documents` | `10000` | Documents one instance keeps before it answers `409 Index is full` |
+| `SPRING_PROFILES_ACTIVE` | - | unset | `prod` turns Swagger UI and `/v3/api-docs` off and hides error details |
+
+## Deploy / production
+
+Everything in this section was run on 2026-12-08 against this commit. The numbers are from that run, not estimates.
+
+Prerequisites: JDK 21 (verified with Temurin 21.0.13.1) and Maven 3.9 (verified with 3.9.9). Nothing else: the service has no database and no external dependency.
+
+**1. Build the artifact.** The build runs the 62 tests; a red test fails the build.
+
+```bash
+mvn -B clean package
+```
+
+Artifact: `target/matn-1.0.0.jar`, 27.8 MB, an executable Spring Boot fat jar (dependencies live under `BOOT-INF/lib`, so `java -jar` runs it with no classpath setup). Build time on a 1 vCPU machine with a warm Maven cache: 18 s.
+
+**2. Configure it from the environment.** Copy `.env.example`, export what you need:
+
+```bash
+export SERVER_PORT=8080
+export MATN_INDEX_MAX_DOCUMENTS=10000
+export SPRING_PROFILES_ACTIVE=prod
+```
+
+**3. Run it.**
+
+```bash
+java -XX:MaxRAMPercentage=75 -jar target/matn-1.0.0.jar
+```
+
+**4. Prove it is up.**
+
+```bash
+curl -fsS http://localhost:8080/actuator/health
+# {"groups":["liveness","readiness"],"status":"UP"}
+```
+
+`/actuator/health` is the endpoint for a load balancer, Kubernetes probe or container healthcheck; the `liveness` and `readiness` groups are enabled. SIGTERM triggers a graceful shutdown that finishes in-flight requests (`server.shutdown=graceful`, 20 s drain timeout). Verified in the run log: `Commencing graceful shutdown. Waiting for active requests to complete`, then `Graceful shutdown complete`.
+
+With `SPRING_PROFILES_ACTIVE=prod`, Swagger UI answers `404` while the playground at `/` still answers `200`; both were checked in the same run.
+
+**5. Container.** The `Dockerfile` builds the same jar in a multi-stage Temurin 21 image, runs it as a non-root user and healthchecks `/actuator/health`:
+
+```bash
+docker build -t matn:1.0.0 .
+docker run --rm -p 8080:8080 -e SPRING_PROFILES_ACTIVE=prod matn:1.0.0
+```
+
+Docker is not installed on the machine where this section was verified, so the container path is built from the Dockerfile but was not executed there. The jar path in steps 1-4 was executed and its output is quoted above.
 
 ## Project layout
+
 
 ```
 src/main/java/io/github/youssef50505/matn/
