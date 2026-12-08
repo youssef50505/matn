@@ -73,7 +73,7 @@ Then:
 | `PUT` | `/api/v1/documents/{id}` | Replace a document and re-index it |
 | `DELETE` | `/api/v1/documents/{id}` | Delete a document |
 | `POST` | `/api/v1/search` | Search the index |
-| `GET` | `/api/v1/search?q=...` | Same, for browsers and curl |
+| `GET` | `/api/v1/search?q=...` | Same, for browsers and curl. `q` must be URL-encoded (`curl -G --data-urlencode`) |
 | `GET` | `/api/v1/index` | How many documents and characters this instance holds |
 
 ### Normalize
@@ -135,7 +135,8 @@ curl -s -X POST http://localhost:8080/api/v1/documents \
   -H 'Content-Type: application/json' \
   -d '{"id":"doc-vat","title":"ضريبة القيمة المضافة في مصر","text":"تُحسب ضريبة القيمة المضافة بنسبة ١٤٪ على معظم السلع والخدمات."}'
 
-curl -s "http://localhost:8080/api/v1/search?q=الضريبة"
+# q must be URL-encoded: Tomcat rejects raw UTF-8 in the request target
+curl -s -G --data-urlencode "q=الضريبة" http://localhost:8080/api/v1/search
 ```
 
 ```json
