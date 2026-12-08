@@ -14,6 +14,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
@@ -62,13 +64,46 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail unreadableBody(HttpMessageNotReadableException exception) {
+        for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof UnrecognizedPropertyException unrecognized) {
+                // Jackson's own message names the Java class; the caller only needs the field.
+                return problem(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid request",
+                        "طلب غير صالح",
+                        "unknown field '" + unrecognized.getPropertyName() + "'",
+                        "invalid-request");
+            }
+        }
         return problem(
                 HttpStatus.BAD_REQUEST, "Unreadable request", "تعذر قراءة الطلب", "the request body is not valid JSON for this endpoint", "unreadable-body");
     }
 
-    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
-    public ProblemDetail badParameter(Exception exception) {
-        return problem(HttpStatus.BAD_REQUEST, "Invalid parameter", "معامل غير صالح", exception.getMessage(), "invalid-parameter");
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail missingParameter(MissingServletRequestParameterException exception) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "Invalid parameter",
+                "معامل غير صالح",
+                "parameter '" + exception.getParameterName() + "' is required",
+                "invalid-parameter");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail badParameter(MethodArgumentTypeMismatchException exception) {
+        // exception.getMessage() carries Java type names such as
+        // "Failed to convert value of type 'java.lang.String' to required type 'int'".
+        Class<?> required = exception.getRequiredType();
+        String expected = required != null
+                && Number.class.isAssignableFrom(ClassUtils.resolvePrimitiveIfNecessary(required))
+                ? "must be a number"
+                : "has an invalid value";
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "Invalid parameter",
+                "معامل غير صالح",
+                "parameter '" + exception.getName() + "' " + expected,
+                "invalid-parameter");
     }
 
     private static ProblemDetail problem(

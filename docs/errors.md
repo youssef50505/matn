@@ -39,6 +39,16 @@ A validation failure. `errors` carries one entry per rejected field:
 }
 ```
 
+A field the API does not know is rejected the same way, with the field name in `detail`:
+
+```json
+{
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "unknown field 'taMarbutaToHa'"
+}
+```
+
 ## unreadable-body
 
 The request body could not be parsed, for example because a JSON value has the wrong type.

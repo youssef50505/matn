@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/youssef50505/matn)](https://github.com/youssef50505/matn/releases)
 [![Java](https://img.shields.io/badge/Java-21-orange)](https://adoptium.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)](https://spring.io/projects/spring-boot)
-[![Tests](https://img.shields.io/badge/tests-62-brightgreen)](https://github.com/youssef50505/matn/tree/main/src/test/java)
+[![Tests](https://img.shields.io/badge/tests-68-brightgreen)](https://github.com/youssef50505/matn/tree/main/src/test/java)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![Matn playground, search tab](docs/screenshots/hero.png)
@@ -106,7 +106,7 @@ curl -s -X POST http://localhost:8080/api/v1/normalize \
 }
 ```
 
-The response echoes the effective options, so a caller always knows which rules produced the output. Any option you leave out keeps its default.
+The response echoes the effective options, so a caller always knows which rules produced the output. Any option you leave out keeps its default. A field the API does not know is a `400` with `unknown field '<name>'`, so a misspelled option cannot look like a successful no-op.
 
 ### Tokenize
 
@@ -159,7 +159,7 @@ curl -s "http://localhost:8080/api/v1/search?q=الضريبة"
 }
 ```
 
-The query was `الضريبة` (with the definite article) and the document says `ضريبة`; both forms match. The highlight points at the original characters, so `start` and `end` index into the document text exactly as it was stored.
+The query was `الضريبة` (with the definite article) and the document says `ضريبة`; both forms match. The highlight points at the original characters, harakat and tatweel included, and `start`/`end` index into `snippet.text`. When neither `truncatedStart` nor `truncatedEnd` is true, `snippet.text` is the whole stored text and those offsets are also offsets into the document.
 
 ## Normalization rules
 
@@ -212,7 +212,7 @@ Every failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem d
 ./mvnw test
 ```
 
-62 tests, all passing:
+68 tests, all passing:
 
 | Suite | Tests | What it covers |
 | --- | --- | --- |
@@ -221,6 +221,7 @@ Every failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem d
 | `DocumentIndexTest` | 14 | spelling-insensitive matching, ranking, phrase bonus, tie-breaks, snippet cutting, index limits, re-indexing on replace |
 | `ApiIntegrationTest` | 19 | the whole HTTP surface against a running context: payloads, status codes, problem documents, OpenAPI, the playground, health |
 | `IndexLimitApiTest` | 2 | a context configured for a single document, to reach the full-index branch |
+| `RequestValidationTest` | 6 | an unknown field, a parameter that is not a number, a missing parameter |
 | `MatnApplicationTests` | 1 | the context loads |
 
 CI runs `./mvnw verify` on JDK 21 for every push and pull request, uploads the jar as an artifact, and builds the container image to prove the Dockerfile still works.
@@ -241,7 +242,7 @@ Everything in this section was run on 2026-12-08 against this commit. The number
 
 Prerequisites: JDK 21 (verified with Temurin 21.0.13.1) and Maven 3.9 (verified with 3.9.9). Nothing else: the service has no database and no external dependency.
 
-**1. Build the artifact.** The build runs the 62 tests; a red test fails the build.
+**1. Build the artifact.** The build runs the 68 tests; a red test fails the build.
 
 ```bash
 mvn -B clean package
